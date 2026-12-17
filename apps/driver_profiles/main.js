@@ -14,10 +14,15 @@
 const mgu = require('./kit/mgu');
 const Profiles = require('./profiles');
 const Screens = require('./screens');
+const Avatars = require('./avatars');
 
 mgu.run({
     start(ctx) {
         let profiles, screens;
+        try {
+            const added = Avatars.seedBundled(ctx.dataDir, ctx.spec && ctx.spec.config);
+            ctx.log.info('Bundled avatars: ' + added + ' copied');
+        } catch (e) { ctx.log.warn('Bundled avatars unavailable: ' + String(e && e.code || 'validation or storage error')); }
         try {
             profiles = new Profiles(ctx);
             screens = new Screens(ctx, profiles);

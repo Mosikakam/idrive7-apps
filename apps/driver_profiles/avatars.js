@@ -8,7 +8,7 @@
  *   a file     the owner's own jpg, from <dataDir>/avatars/ only. On confirm it is Base64-encoded and written to
  *              UserAccount.avatar, then avatarType = INDIVIDUAL. persod's own schema calls the backing value
  *              avatarData, "The individual avatar picture (Base64-encoded jpg)".
- * The app ships no pictures of its own: a custom avatar is always one the owner puts in that folder.
+ * The app includes two owner-approved pictures, copied into that folder at startup.
  *
  * The rules this file exists to keep:
  *   - **one folder, nothing else.** Names come from readdir() of <dataDir>/avatars/ and are used only by index; no
@@ -55,6 +55,43 @@ function ensureDir(dataDir) {
     if (!fs.lstatSync(dir).isDirectory()) throw new Error('Avatar folder is not a real directory');
     return dir;
 }
+/** Copy the two owner-approved JPGs once, without changing an existing file or profile. */
+function seedBundled(dataDir, cfg) {
+    const dir = ensureDir(dataDir);
+    const images = require('./bundled-avatars');
+    const expected = {
+        'driver1.jpg': { bytes: 31301, sha: 'ce8d90359480cd563544703ab63a8eddb0bc0f74d96675b3c8471b31e4ca0734' },
+        'driver2.jpg': { bytes: 31556, sha: '23cef144553db2cb105bc99e832a1c91a4e580370e7a5b8960df369a05b459d5' },
+    };
+    const crypto = require('crypto');
+    let added = 0;
+    for (const image of images) {
+        const info = expected[image.name];
+        if (!Object.prototype.hasOwnProperty.call(expected, image.name)) continue;
+        const buf = Buffer.from(image.base64, 'base64');
+        if (buf.length !== info.bytes || buf.length > maxKB(cfg) * 1024 ||
+            crypto.createHash('sha256').update(buf).digest('hex') !== info.sha) {
+            throw new Error('Bundled avatar failed validation');
+        }
+        const file = path.join(dir, image.name);
+        let fd;
+        try {
+            fd = fs.openSync(file, 'wx', 0o600);
+            fs.writeFileSync(fd, buf);
+            fs.closeSync(fd);
+            fd = undefined;
+            added++;
+        } catch (e) {
+            if (fd !== undefined) {
+                try { fs.closeSync(fd); } catch (_) {}
+                try { fs.unlinkSync(file); } catch (_) {}
+            } else if (e.code === 'EEXIST') continue;
+            throw e;
+        }
+    }
+    return added;
+}
+
 /** Bytes -> "12 KB" (and "0 KB" for an empty file: the row then says it is empty anyway). */
 function kb(bytes) { return (typeof bytes === 'number' && isFinite(bytes) ? Math.round(bytes / 1024) : 0) + ' KB'; }
 /** The decoded size of a Base64 string, without keeping the string: 3 bytes per 4 chars, less the padding. */
@@ -165,5 +202,5 @@ function encode(dataDir, index, cfg) {
 
 module.exports = {
     TYPES, ENUM_TYPE, PRESETS, FOLDER, MAX_FILES, DEFAULT_MAX_KB,
-    maxKB, dirOf, ensureDir, kb, b64Bytes, sum, presetOf, typeName, typeLabel, avatarText, list, encode,
+    maxKB, dirOf, ensureDir, seedBundled, kb, b64Bytes, sum, presetOf, typeName, typeLabel, avatarText, list, encode,
 };

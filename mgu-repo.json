@@ -33,9 +33,9 @@
     {
       "id": "driver_profiles",
       "kind": "app",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "title": "Driver Profiles",
-      "description": "The car's driver profiles: guest, valet and the seven personal slots with their details; add a local (offline) profile, rename it, copy Guest's settings into it, set its avatar (one of BMW's 15, or your own picture), delete it. Every write asks first. Upload custom JPGs from your phone over BMW Wi-Fi.",
+      "description": "The car's driver profiles: guest, valet and the seven personal slots with their details; add a local (offline) profile, rename it, copy Guest's settings into it, set its avatar (one of BMW's 15, or your own picture), delete it. Every write asks first. Includes two owner-approved custom avatars, available offline.",
       "path": "apps/driver_profiles",
       "manifest": "app.json",
       "mguHmi": [

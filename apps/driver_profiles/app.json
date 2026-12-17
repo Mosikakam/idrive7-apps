@@ -1,8 +1,8 @@
 {
   "id": "driver_profiles",
   "title": "Driver Profiles",
-  "description": "The car's driver profiles: guest, valet and the seven personal slots with their details; add a local (offline) profile, rename it, copy Guest's settings into it, set its avatar (one of BMW's 15, or your own picture), delete it. Every write asks first. Upload custom JPGs from your phone over BMW Wi-Fi.",
-  "version": "0.2.3",
+  "description": "The car's driver profiles: guest, valet and the seven personal slots with their details; add a local (offline) profile, rename it, copy Guest's settings into it, set its avatar (one of BMW's 15, or your own picture), delete it. Every write asks first. Includes two owner-approved custom avatars, available offline.",
+  "version": "0.2.4",
   "vendor": "custom",
   "loggingId": "OADP",
   "iconGlyph": "DP",
@@ -444,21 +444,6 @@
           "text",
           "AV_EMPTY",
           ""
-        ],
-        [
-          "button",
-          "AV_PHONE",
-          "Upload from phone"
-        ],
-        [
-          "text",
-          "AV_PHONE_INFO",
-          ""
-        ],
-        [
-          "button",
-          "AV_PHONE_STOP",
-          "Stop phone upload"
         ],
         [
           "text",
