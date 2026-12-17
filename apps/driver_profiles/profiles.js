@@ -425,7 +425,7 @@ class Profiles {
     async avatar(slot, choice) {
         if (!this.ua[slot]) return { ok: false, text: 'Not sent: the profile service is not reachable' };
         if (choice && choice.kind === 'preset') return this.avatarPreset(slot, choice.type);
-        if (choice && choice.kind === 'file') return this.avatarFile(slot, choice.index);
+        if (choice && choice.kind === 'file') return this.avatarFile(slot, choice.index, choice.name, choice.sum);
         return { ok: false, text: 'Not sent: no avatar chosen' };
     }
 
@@ -445,11 +445,12 @@ class Profiles {
         };
     }
 
-    async avatarFile(slot, index) {
+    async avatarFile(slot, index, expectedName, expectedSum) {
         // read and encode here, right before sending: the size guard and the folder check run on the file as it is
         const where = 'own picture';
         const enc = A.encode(this.dataDir, index, this.cfg);
         if (!enc.ok) { this.log.info('avatar ' + where + ' #' + index + ' not sent: ' + enc.why); return { ok: false, text: 'Not sent: ' + enc.why }; }
+        if (enc.name !== expectedName || enc.sum !== expectedSum) return { ok: false, text: 'Not sent: picture changed; select it again' };
         const before = this.slots[slot] || {};
         this.log.info('SET ' + slot + '.avatar <- ' + where + ' #' + index + ', ' + enc.bytes + ' bytes of jpg, ' + enc.chars + ' Base64 chars (name and data not logged)');
         let data = enc.data;

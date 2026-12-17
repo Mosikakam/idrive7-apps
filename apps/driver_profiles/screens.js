@@ -22,6 +22,7 @@
  */
 const F = require('./format');
 const A = require('./avatars');
+const PhoneUpload = require('./phone-upload').PhoneUpload;
 
 const NAME_ROWS = 10;
 const OP_TEXT = { create: 'Add', rename: 'Rename', avatar: 'Avatar', copy: "Copy Guest's settings", delete: 'Delete' };
@@ -35,6 +36,7 @@ class Screens {
         this.autoBase = typeof cfg.autoName === 'string' && cfg.autoName.trim() ? cfg.autoName.trim().slice(0, 24) : 'Profile';
         this.armMs = Math.max(3, Math.min(60, Number(cfg.deleteArmSeconds) || 10)) * 1000;
         this.avatarMaxKB = A.maxKB(cfg);
+        this.phone = new PhoneUpload(ctx.dataDir, cfg, () => { if (this.avatarFor) { this.avatarList = this.p.avatarFiles(); this.soon(0); } });
         this.sel = null;              // the slot PROFILE shows
         this.naming = null;           // { op: 'create' | 'rename', slot }
         this.avatarFor = null;        // the slot AVATAR is choosing for
@@ -93,7 +95,9 @@ class Screens {
         A.PRESETS.forEach((type, i) => this.click('AV_T' + i, () => this.pickAvatar({ kind: 'preset', type })));
         for (let i = 0; i < A.MAX_FILES; i++) this.click('AV_F' + i, () => this.pickAvatar({ kind: 'file', index: i }));
         this.click('AV_RESCAN', () => this.scanAvatars('read again'));
-        this.click('AV_CANCEL', () => { this.avatarFor = null; return ui.close('AVATAR'); });
+        this.click('AV_PHONE', () => { if (this.avatarFor && !this.pending) this.phone.start(); });
+        this.click('AV_PHONE_STOP', () => this.phone.stop('Phone upload closed'));
+        this.click('AV_CANCEL', () => { this.phone.stop(); this.avatarFor = null; return ui.close('AVATAR'); });
         this.click('C_YES', () => this.yes());
         this.click('C_NO', () => this.closeConfirm());
         this.p.onChange(() => this.soon());
@@ -105,8 +109,9 @@ class Screens {
             if (name === 'MAIN' && on && !this.p.reading) this.p.refresh('main screen opened');
             // the folder may have gained a file while the app was on another screen
             if (name === 'AVATAR' && on) this.scanAvatars('screen opened');
-            if (name === 'AVATAR' && !on && !this.pending) this.avatarFor = null;
+            if (name === 'AVATAR' && !on) { this.phone.stop(); if (!this.pending) this.avatarFor = null; }
         }));
+        try { A.ensureDir(this.ctx.dataDir); } catch (_) { /* shown on Avatar screen */ }
         this.render();
     }
 
@@ -188,6 +193,13 @@ class Screens {
                 return null;
             }
         }
+        if (choice.kind === 'file') {
+            const f = this.avatarSet().files[choice.index];
+            const enc = A.encode(this.p.dataDir, choice.index, this.ctx.spec.config);
+            if (!f || !enc.ok || f.name !== enc.name) { this.scanAvatars('file changed'); return null; }
+            choice.name = enc.name; choice.sum = enc.sum;
+        }
+        this.phone.stop();
         return this.ask('avatar', slot, choice);
     }
 
@@ -390,7 +402,9 @@ class Screens {
         this.visible('AV_EMPTY', none || !!l.error);
         this.text('AV_EMPTY', l.error ? 'The folder cannot be read: ' + l.error
             : !l.exists ? 'No pictures yet. Make this folder, put a .jpg in it, then press "Read the folder again":'
-                : 'No .jpg here yet. Put one in this folder, then press "Read the folder again":');
+                : 'No .jpg here yet. Use Upload from phone.');
+        this.text('AV_PHONE_INFO', this.phone.status || 'Connect iPhone to BMW Wi-Fi, then start phone upload.');
+        this.visible('AV_PHONE_STOP', !!this.phone.server);
         this.text('AV_PATH', l.dir);
         this.visible('AV_PATH', true);
         this.text('AV_NOTE', this.avatarHint || ('The ' + l.max + ' KB limit is our guess, not the car\'s: nobody has'

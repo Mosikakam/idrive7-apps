@@ -48,6 +48,13 @@ function maxKB(cfg) {
     return Math.min(512, Math.floor(n));
 }
 const dirOf = (dataDir) => path.join(dataDir || '.', FOLDER);
+function ensureDir(dataDir) {
+    if (!dataDir || !path.isAbsolute(dataDir)) throw new Error('Invalid avatar data folder');
+    const dir = dirOf(dataDir);
+    try { fs.mkdirSync(dir, 0o700); } catch (e) { if (e.code !== 'EEXIST') throw e; }
+    if (!fs.lstatSync(dir).isDirectory()) throw new Error('Avatar folder is not a real directory');
+    return dir;
+}
 /** Bytes -> "12 KB" (and "0 KB" for an empty file: the row then says it is empty anyway). */
 function kb(bytes) { return (typeof bytes === 'number' && isFinite(bytes) ? Math.round(bytes / 1024) : 0) + ' KB'; }
 /** The decoded size of a Base64 string, without keeping the string: 3 bytes per 4 chars, less the padding. */
@@ -108,7 +115,7 @@ function list(dataDir, cfg) {
     const dir = dirOf(dataDir);
     const out = { dir, exists: false, error: null, max: maxKB(cfg), files: [] };
     let names;
-    try { names = fs.readdirSync(dir); } catch (e) {
+    try { ensureDir(dataDir); names = fs.readdirSync(dir); } catch (e) {
         // a missing folder is the normal state before the owner puts a picture there
         if (e && e.code === 'ENOENT') return out;
         out.error = String(e && e.message ? e.message : e).slice(0, 120);
@@ -158,5 +165,5 @@ function encode(dataDir, index, cfg) {
 
 module.exports = {
     TYPES, ENUM_TYPE, PRESETS, FOLDER, MAX_FILES, DEFAULT_MAX_KB,
-    maxKB, dirOf, kb, b64Bytes, sum, presetOf, typeName, typeLabel, avatarText, list, encode,
+    maxKB, dirOf, ensureDir, kb, b64Bytes, sum, presetOf, typeName, typeLabel, avatarText, list, encode,
 };
